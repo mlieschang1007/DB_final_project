@@ -1,0 +1,662 @@
+-- Stage templates. The runner executes only bounded, checkpointed batches.
+-- Before UNF loading, require at most seven lines per order and four supplies per part.
+-- Materialization and batch/window resource behavior must be reviewed separately.
+
+-- unf
+INSERT INTO tpch_unf.`ORDER_UNF` (`O_ORDERKEY`, `O_CUSTKEY`, `O_ORDERSTATUS`, `O_TOTALPRICE`, `O_ORDERDATE`, `O_ORDERPRIORITY`, `O_CLERK`, `O_SHIPPRIORITY`, `O_COMMENT`, `C_CUSTKEY`, `C_NAME`, `C_ADDRESS`, `C_NATIONKEY`, `C_PHONE`, `C_ACCTBAL`, `C_MKTSEGMENT`, `C_COMMENT`, `N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`, `R_REGIONKEY`, `R_NAME`, `R_COMMENT`, `L01_L_ORDERKEY`, `L01_L_PARTKEY`, `L01_L_SUPPKEY`, `L01_L_LINENUMBER`, `L01_L_QUANTITY`, `L01_L_EXTENDEDPRICE`, `L01_L_DISCOUNT`, `L01_L_TAX`, `L01_L_RETURNFLAG`, `L01_L_LINESTATUS`, `L01_L_SHIPDATE`, `L01_L_COMMITDATE`, `L01_L_RECEIPTDATE`, `L01_L_SHIPINSTRUCT`, `L01_L_SHIPMODE`, `L01_L_COMMENT`, `L02_L_ORDERKEY`, `L02_L_PARTKEY`, `L02_L_SUPPKEY`, `L02_L_LINENUMBER`, `L02_L_QUANTITY`, `L02_L_EXTENDEDPRICE`, `L02_L_DISCOUNT`, `L02_L_TAX`, `L02_L_RETURNFLAG`, `L02_L_LINESTATUS`, `L02_L_SHIPDATE`, `L02_L_COMMITDATE`, `L02_L_RECEIPTDATE`, `L02_L_SHIPINSTRUCT`, `L02_L_SHIPMODE`, `L02_L_COMMENT`, `L03_L_ORDERKEY`, `L03_L_PARTKEY`, `L03_L_SUPPKEY`, `L03_L_LINENUMBER`, `L03_L_QUANTITY`, `L03_L_EXTENDEDPRICE`, `L03_L_DISCOUNT`, `L03_L_TAX`, `L03_L_RETURNFLAG`, `L03_L_LINESTATUS`, `L03_L_SHIPDATE`, `L03_L_COMMITDATE`, `L03_L_RECEIPTDATE`, `L03_L_SHIPINSTRUCT`, `L03_L_SHIPMODE`, `L03_L_COMMENT`, `L04_L_ORDERKEY`, `L04_L_PARTKEY`, `L04_L_SUPPKEY`, `L04_L_LINENUMBER`, `L04_L_QUANTITY`, `L04_L_EXTENDEDPRICE`, `L04_L_DISCOUNT`, `L04_L_TAX`, `L04_L_RETURNFLAG`, `L04_L_LINESTATUS`, `L04_L_SHIPDATE`, `L04_L_COMMITDATE`, `L04_L_RECEIPTDATE`, `L04_L_SHIPINSTRUCT`, `L04_L_SHIPMODE`, `L04_L_COMMENT`, `L05_L_ORDERKEY`, `L05_L_PARTKEY`, `L05_L_SUPPKEY`, `L05_L_LINENUMBER`, `L05_L_QUANTITY`, `L05_L_EXTENDEDPRICE`, `L05_L_DISCOUNT`, `L05_L_TAX`, `L05_L_RETURNFLAG`, `L05_L_LINESTATUS`, `L05_L_SHIPDATE`, `L05_L_COMMITDATE`, `L05_L_RECEIPTDATE`, `L05_L_SHIPINSTRUCT`, `L05_L_SHIPMODE`, `L05_L_COMMENT`, `L06_L_ORDERKEY`, `L06_L_PARTKEY`, `L06_L_SUPPKEY`, `L06_L_LINENUMBER`, `L06_L_QUANTITY`, `L06_L_EXTENDEDPRICE`, `L06_L_DISCOUNT`, `L06_L_TAX`, `L06_L_RETURNFLAG`, `L06_L_LINESTATUS`, `L06_L_SHIPDATE`, `L06_L_COMMITDATE`, `L06_L_RECEIPTDATE`, `L06_L_SHIPINSTRUCT`, `L06_L_SHIPMODE`, `L06_L_COMMENT`, `L07_L_ORDERKEY`, `L07_L_PARTKEY`, `L07_L_SUPPKEY`, `L07_L_LINENUMBER`, `L07_L_QUANTITY`, `L07_L_EXTENDEDPRICE`, `L07_L_DISCOUNT`, `L07_L_TAX`, `L07_L_RETURNFLAG`, `L07_L_LINESTATUS`, `L07_L_SHIPDATE`, `L07_L_COMMITDATE`, `L07_L_RECEIPTDATE`, `L07_L_SHIPINSTRUCT`, `L07_L_SHIPMODE`, `L07_L_COMMENT`)
+WITH ranked AS (SELECT l.*, ROW_NUMBER() OVER (PARTITION BY L_ORDERKEY ORDER BY L_LINENUMBER) AS slot_number FROM tpch_source.LINEITEM l)
+SELECT o.O_ORDERKEY,
+       o.O_CUSTKEY,
+       o.O_ORDERSTATUS,
+       o.O_TOTALPRICE,
+       o.O_ORDERDATE,
+       o.O_ORDERPRIORITY,
+       o.O_CLERK,
+       o.O_SHIPPRIORITY,
+       o.O_COMMENT,
+       c.C_CUSTKEY,
+       c.C_NAME,
+       c.C_ADDRESS,
+       c.C_NATIONKEY,
+       c.C_PHONE,
+       c.C_ACCTBAL,
+       c.C_MKTSEGMENT,
+       c.C_COMMENT,
+       n.N_NATIONKEY,
+       n.N_NAME,
+       n.N_REGIONKEY,
+       n.N_COMMENT,
+       r.R_REGIONKEY,
+       r.R_NAME,
+       r.R_COMMENT,
+       l1.L_ORDERKEY,
+       l1.L_PARTKEY,
+       l1.L_SUPPKEY,
+       l1.L_LINENUMBER,
+       l1.L_QUANTITY,
+       l1.L_EXTENDEDPRICE,
+       l1.L_DISCOUNT,
+       l1.L_TAX,
+       l1.L_RETURNFLAG,
+       l1.L_LINESTATUS,
+       l1.L_SHIPDATE,
+       l1.L_COMMITDATE,
+       l1.L_RECEIPTDATE,
+       l1.L_SHIPINSTRUCT,
+       l1.L_SHIPMODE,
+       l1.L_COMMENT,
+       l2.L_ORDERKEY,
+       l2.L_PARTKEY,
+       l2.L_SUPPKEY,
+       l2.L_LINENUMBER,
+       l2.L_QUANTITY,
+       l2.L_EXTENDEDPRICE,
+       l2.L_DISCOUNT,
+       l2.L_TAX,
+       l2.L_RETURNFLAG,
+       l2.L_LINESTATUS,
+       l2.L_SHIPDATE,
+       l2.L_COMMITDATE,
+       l2.L_RECEIPTDATE,
+       l2.L_SHIPINSTRUCT,
+       l2.L_SHIPMODE,
+       l2.L_COMMENT,
+       l3.L_ORDERKEY,
+       l3.L_PARTKEY,
+       l3.L_SUPPKEY,
+       l3.L_LINENUMBER,
+       l3.L_QUANTITY,
+       l3.L_EXTENDEDPRICE,
+       l3.L_DISCOUNT,
+       l3.L_TAX,
+       l3.L_RETURNFLAG,
+       l3.L_LINESTATUS,
+       l3.L_SHIPDATE,
+       l3.L_COMMITDATE,
+       l3.L_RECEIPTDATE,
+       l3.L_SHIPINSTRUCT,
+       l3.L_SHIPMODE,
+       l3.L_COMMENT,
+       l4.L_ORDERKEY,
+       l4.L_PARTKEY,
+       l4.L_SUPPKEY,
+       l4.L_LINENUMBER,
+       l4.L_QUANTITY,
+       l4.L_EXTENDEDPRICE,
+       l4.L_DISCOUNT,
+       l4.L_TAX,
+       l4.L_RETURNFLAG,
+       l4.L_LINESTATUS,
+       l4.L_SHIPDATE,
+       l4.L_COMMITDATE,
+       l4.L_RECEIPTDATE,
+       l4.L_SHIPINSTRUCT,
+       l4.L_SHIPMODE,
+       l4.L_COMMENT,
+       l5.L_ORDERKEY,
+       l5.L_PARTKEY,
+       l5.L_SUPPKEY,
+       l5.L_LINENUMBER,
+       l5.L_QUANTITY,
+       l5.L_EXTENDEDPRICE,
+       l5.L_DISCOUNT,
+       l5.L_TAX,
+       l5.L_RETURNFLAG,
+       l5.L_LINESTATUS,
+       l5.L_SHIPDATE,
+       l5.L_COMMITDATE,
+       l5.L_RECEIPTDATE,
+       l5.L_SHIPINSTRUCT,
+       l5.L_SHIPMODE,
+       l5.L_COMMENT,
+       l6.L_ORDERKEY,
+       l6.L_PARTKEY,
+       l6.L_SUPPKEY,
+       l6.L_LINENUMBER,
+       l6.L_QUANTITY,
+       l6.L_EXTENDEDPRICE,
+       l6.L_DISCOUNT,
+       l6.L_TAX,
+       l6.L_RETURNFLAG,
+       l6.L_LINESTATUS,
+       l6.L_SHIPDATE,
+       l6.L_COMMITDATE,
+       l6.L_RECEIPTDATE,
+       l6.L_SHIPINSTRUCT,
+       l6.L_SHIPMODE,
+       l6.L_COMMENT,
+       l7.L_ORDERKEY,
+       l7.L_PARTKEY,
+       l7.L_SUPPKEY,
+       l7.L_LINENUMBER,
+       l7.L_QUANTITY,
+       l7.L_EXTENDEDPRICE,
+       l7.L_DISCOUNT,
+       l7.L_TAX,
+       l7.L_RETURNFLAG,
+       l7.L_LINESTATUS,
+       l7.L_SHIPDATE,
+       l7.L_COMMITDATE,
+       l7.L_RECEIPTDATE,
+       l7.L_SHIPINSTRUCT,
+       l7.L_SHIPMODE,
+       l7.L_COMMENT
+FROM tpch_source.ORDERS o
+JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY
+JOIN tpch_source.NATION n ON c.C_NATIONKEY=n.N_NATIONKEY
+JOIN tpch_source.REGION r ON n.N_REGIONKEY=r.R_REGIONKEY
+LEFT JOIN ranked l1 ON l1.L_ORDERKEY=o.O_ORDERKEY AND l1.slot_number=1
+LEFT JOIN ranked l2 ON l2.L_ORDERKEY=o.O_ORDERKEY AND l2.slot_number=2
+LEFT JOIN ranked l3 ON l3.L_ORDERKEY=o.O_ORDERKEY AND l3.slot_number=3
+LEFT JOIN ranked l4 ON l4.L_ORDERKEY=o.O_ORDERKEY AND l4.slot_number=4
+LEFT JOIN ranked l5 ON l5.L_ORDERKEY=o.O_ORDERKEY AND l5.slot_number=5
+LEFT JOIN ranked l6 ON l6.L_ORDERKEY=o.O_ORDERKEY AND l6.slot_number=6
+LEFT JOIN ranked l7 ON l7.L_ORDERKEY=o.O_ORDERKEY AND l7.slot_number=7;
+
+INSERT INTO tpch_unf.`PRODUCT_UNF` (`P_PARTKEY`, `P_NAME`, `P_MFGR`, `P_BRAND`, `P_TYPE`, `P_SIZE`, `P_CONTAINER`, `P_RETAILPRICE`, `P_COMMENT`, `S01_PS_PARTKEY`, `S01_PS_SUPPKEY`, `S01_PS_AVAILQTY`, `S01_PS_SUPPLYCOST`, `S01_PS_COMMENT`, `S01_S_SUPPKEY`, `S01_S_NAME`, `S01_S_ADDRESS`, `S01_S_NATIONKEY`, `S01_S_PHONE`, `S01_S_ACCTBAL`, `S01_S_COMMENT`, `S01_N_NATIONKEY`, `S01_N_NAME`, `S01_N_REGIONKEY`, `S01_N_COMMENT`, `S01_R_REGIONKEY`, `S01_R_NAME`, `S01_R_COMMENT`, `S02_PS_PARTKEY`, `S02_PS_SUPPKEY`, `S02_PS_AVAILQTY`, `S02_PS_SUPPLYCOST`, `S02_PS_COMMENT`, `S02_S_SUPPKEY`, `S02_S_NAME`, `S02_S_ADDRESS`, `S02_S_NATIONKEY`, `S02_S_PHONE`, `S02_S_ACCTBAL`, `S02_S_COMMENT`, `S02_N_NATIONKEY`, `S02_N_NAME`, `S02_N_REGIONKEY`, `S02_N_COMMENT`, `S02_R_REGIONKEY`, `S02_R_NAME`, `S02_R_COMMENT`, `S03_PS_PARTKEY`, `S03_PS_SUPPKEY`, `S03_PS_AVAILQTY`, `S03_PS_SUPPLYCOST`, `S03_PS_COMMENT`, `S03_S_SUPPKEY`, `S03_S_NAME`, `S03_S_ADDRESS`, `S03_S_NATIONKEY`, `S03_S_PHONE`, `S03_S_ACCTBAL`, `S03_S_COMMENT`, `S03_N_NATIONKEY`, `S03_N_NAME`, `S03_N_REGIONKEY`, `S03_N_COMMENT`, `S03_R_REGIONKEY`, `S03_R_NAME`, `S03_R_COMMENT`, `S04_PS_PARTKEY`, `S04_PS_SUPPKEY`, `S04_PS_AVAILQTY`, `S04_PS_SUPPLYCOST`, `S04_PS_COMMENT`, `S04_S_SUPPKEY`, `S04_S_NAME`, `S04_S_ADDRESS`, `S04_S_NATIONKEY`, `S04_S_PHONE`, `S04_S_ACCTBAL`, `S04_S_COMMENT`, `S04_N_NATIONKEY`, `S04_N_NAME`, `S04_N_REGIONKEY`, `S04_N_COMMENT`, `S04_R_REGIONKEY`, `S04_R_NAME`, `S04_R_COMMENT`)
+WITH ranked AS (SELECT ps.PS_PARTKEY, ps.PS_SUPPKEY, ps.PS_AVAILQTY, ps.PS_SUPPLYCOST, ps.PS_COMMENT, s.S_SUPPKEY, s.S_NAME, s.S_ADDRESS, s.S_NATIONKEY, s.S_PHONE, s.S_ACCTBAL, s.S_COMMENT, n.N_NATIONKEY, n.N_NAME, n.N_REGIONKEY, n.N_COMMENT, r.R_REGIONKEY, r.R_NAME, r.R_COMMENT, ROW_NUMBER() OVER (PARTITION BY ps.PS_PARTKEY ORDER BY ps.PS_SUPPKEY) AS slot_number
+FROM tpch_source.PARTSUPP ps
+JOIN tpch_source.SUPPLIER s ON ps.PS_SUPPKEY=s.S_SUPPKEY
+JOIN tpch_source.NATION n ON s.S_NATIONKEY=n.N_NATIONKEY
+JOIN tpch_source.REGION r ON n.N_REGIONKEY=r.R_REGIONKEY)
+SELECT p.P_PARTKEY,
+       p.P_NAME,
+       p.P_MFGR,
+       p.P_BRAND,
+       p.P_TYPE,
+       p.P_SIZE,
+       p.P_CONTAINER,
+       p.P_RETAILPRICE,
+       p.P_COMMENT,
+       s1.PS_PARTKEY,
+       s1.PS_SUPPKEY,
+       s1.PS_AVAILQTY,
+       s1.PS_SUPPLYCOST,
+       s1.PS_COMMENT,
+       s1.S_SUPPKEY,
+       s1.S_NAME,
+       s1.S_ADDRESS,
+       s1.S_NATIONKEY,
+       s1.S_PHONE,
+       s1.S_ACCTBAL,
+       s1.S_COMMENT,
+       s1.N_NATIONKEY,
+       s1.N_NAME,
+       s1.N_REGIONKEY,
+       s1.N_COMMENT,
+       s1.R_REGIONKEY,
+       s1.R_NAME,
+       s1.R_COMMENT,
+       s2.PS_PARTKEY,
+       s2.PS_SUPPKEY,
+       s2.PS_AVAILQTY,
+       s2.PS_SUPPLYCOST,
+       s2.PS_COMMENT,
+       s2.S_SUPPKEY,
+       s2.S_NAME,
+       s2.S_ADDRESS,
+       s2.S_NATIONKEY,
+       s2.S_PHONE,
+       s2.S_ACCTBAL,
+       s2.S_COMMENT,
+       s2.N_NATIONKEY,
+       s2.N_NAME,
+       s2.N_REGIONKEY,
+       s2.N_COMMENT,
+       s2.R_REGIONKEY,
+       s2.R_NAME,
+       s2.R_COMMENT,
+       s3.PS_PARTKEY,
+       s3.PS_SUPPKEY,
+       s3.PS_AVAILQTY,
+       s3.PS_SUPPLYCOST,
+       s3.PS_COMMENT,
+       s3.S_SUPPKEY,
+       s3.S_NAME,
+       s3.S_ADDRESS,
+       s3.S_NATIONKEY,
+       s3.S_PHONE,
+       s3.S_ACCTBAL,
+       s3.S_COMMENT,
+       s3.N_NATIONKEY,
+       s3.N_NAME,
+       s3.N_REGIONKEY,
+       s3.N_COMMENT,
+       s3.R_REGIONKEY,
+       s3.R_NAME,
+       s3.R_COMMENT,
+       s4.PS_PARTKEY,
+       s4.PS_SUPPKEY,
+       s4.PS_AVAILQTY,
+       s4.PS_SUPPLYCOST,
+       s4.PS_COMMENT,
+       s4.S_SUPPKEY,
+       s4.S_NAME,
+       s4.S_ADDRESS,
+       s4.S_NATIONKEY,
+       s4.S_PHONE,
+       s4.S_ACCTBAL,
+       s4.S_COMMENT,
+       s4.N_NATIONKEY,
+       s4.N_NAME,
+       s4.N_REGIONKEY,
+       s4.N_COMMENT,
+       s4.R_REGIONKEY,
+       s4.R_NAME,
+       s4.R_COMMENT
+FROM tpch_source.PART p
+LEFT JOIN ranked s1 ON s1.PS_PARTKEY=p.P_PARTKEY AND s1.slot_number=1
+LEFT JOIN ranked s2 ON s2.PS_PARTKEY=p.P_PARTKEY AND s2.slot_number=2
+LEFT JOIN ranked s3 ON s3.PS_PARTKEY=p.P_PARTKEY AND s3.slot_number=3
+LEFT JOIN ranked s4 ON s4.PS_PARTKEY=p.P_PARTKEY AND s4.slot_number=4;
+
+INSERT INTO tpch_unf.`CUSTOMER_RESIDUAL` (`C_CUSTKEY`, `C_NAME`, `C_ADDRESS`, `C_NATIONKEY`, `C_PHONE`, `C_ACCTBAL`, `C_MKTSEGMENT`, `C_COMMENT`)
+SELECT src_missing.C_CUSTKEY,
+       src_missing.C_NAME,
+       src_missing.C_ADDRESS,
+       src_missing.C_NATIONKEY,
+       src_missing.C_PHONE,
+       src_missing.C_ACCTBAL,
+       src_missing.C_MKTSEGMENT,
+       src_missing.C_COMMENT
+FROM tpch_source.CUSTOMER src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o WHERE o.O_CUSTKEY=src_missing.C_CUSTKEY);
+
+INSERT INTO tpch_unf.`SUPPLIER_RESIDUAL` (`S_SUPPKEY`, `S_NAME`, `S_ADDRESS`, `S_NATIONKEY`, `S_PHONE`, `S_ACCTBAL`, `S_COMMENT`)
+SELECT src_missing.S_SUPPKEY,
+       src_missing.S_NAME,
+       src_missing.S_ADDRESS,
+       src_missing.S_NATIONKEY,
+       src_missing.S_PHONE,
+       src_missing.S_ACCTBAL,
+       src_missing.S_COMMENT
+FROM tpch_source.SUPPLIER src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.PARTSUPP ps WHERE ps.PS_SUPPKEY=src_missing.S_SUPPKEY);
+
+INSERT INTO tpch_unf.`NATION_RESIDUAL` (`N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`)
+SELECT src_missing.N_NATIONKEY,
+       src_missing.N_NAME,
+       src_missing.N_REGIONKEY,
+       src_missing.N_COMMENT
+FROM tpch_source.NATION src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY WHERE c.C_NATIONKEY=src_missing.N_NATIONKEY
+  UNION ALL
+  SELECT 1 FROM tpch_source.PARTSUPP ps JOIN tpch_source.SUPPLIER s ON ps.PS_SUPPKEY=s.S_SUPPKEY WHERE s.S_NATIONKEY=src_missing.N_NATIONKEY);
+
+INSERT INTO tpch_unf.`REGION_RESIDUAL` (`R_REGIONKEY`, `R_NAME`, `R_COMMENT`)
+SELECT src_missing.R_REGIONKEY,
+       src_missing.R_NAME,
+       src_missing.R_COMMENT
+FROM tpch_source.REGION src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY WHERE EXISTS (SELECT 1 FROM tpch_source.NATION n WHERE n.N_NATIONKEY=c.C_NATIONKEY AND n.N_REGIONKEY=src_missing.R_REGIONKEY)
+  UNION ALL
+  SELECT 1 FROM tpch_source.PARTSUPP ps JOIN tpch_source.SUPPLIER s ON ps.PS_SUPPKEY=s.S_SUPPKEY WHERE EXISTS (SELECT 1 FROM tpch_source.NATION n WHERE n.N_NATIONKEY=s.S_NATIONKEY AND n.N_REGIONKEY=src_missing.R_REGIONKEY));
+
+-- nf1
+INSERT INTO tpch_nf1.`PRODUCT_SUPPLIER_FLAT` (`P_PARTKEY`, `P_NAME`, `P_MFGR`, `P_BRAND`, `P_TYPE`, `P_SIZE`, `P_CONTAINER`, `P_RETAILPRICE`, `P_COMMENT`, `PS_PARTKEY`, `PS_SUPPKEY`, `PS_AVAILQTY`, `PS_SUPPLYCOST`, `PS_COMMENT`, `S_SUPPKEY`, `S_NAME`, `S_ADDRESS`, `S_NATIONKEY`, `S_PHONE`, `S_ACCTBAL`, `S_COMMENT`, `N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`, `R_REGIONKEY`, `R_NAME`, `R_COMMENT`)
+SELECT p.P_PARTKEY,
+       p.P_NAME,
+       p.P_MFGR,
+       p.P_BRAND,
+       p.P_TYPE,
+       p.P_SIZE,
+       p.P_CONTAINER,
+       p.P_RETAILPRICE,
+       p.P_COMMENT,
+       ps.PS_PARTKEY,
+       ps.PS_SUPPKEY,
+       ps.PS_AVAILQTY,
+       ps.PS_SUPPLYCOST,
+       ps.PS_COMMENT,
+       s.S_SUPPKEY,
+       s.S_NAME,
+       s.S_ADDRESS,
+       s.S_NATIONKEY,
+       s.S_PHONE,
+       s.S_ACCTBAL,
+       s.S_COMMENT,
+       n.N_NATIONKEY,
+       n.N_NAME,
+       n.N_REGIONKEY,
+       n.N_COMMENT,
+       r.R_REGIONKEY,
+       r.R_NAME,
+       r.R_COMMENT
+FROM tpch_source.PARTSUPP ps
+JOIN tpch_source.PART p ON ps.PS_PARTKEY=p.P_PARTKEY
+JOIN tpch_source.SUPPLIER s ON ps.PS_SUPPKEY=s.S_SUPPKEY
+JOIN tpch_source.NATION n ON s.S_NATIONKEY=n.N_NATIONKEY
+JOIN tpch_source.REGION r ON n.N_REGIONKEY=r.R_REGIONKEY;
+
+INSERT INTO tpch_nf1.`ORDER_LINE_FLAT` (`O_ORDERKEY`, `O_CUSTKEY`, `O_ORDERSTATUS`, `O_TOTALPRICE`, `O_ORDERDATE`, `O_ORDERPRIORITY`, `O_CLERK`, `O_SHIPPRIORITY`, `O_COMMENT`, `C_CUSTKEY`, `C_NAME`, `C_ADDRESS`, `C_NATIONKEY`, `C_PHONE`, `C_ACCTBAL`, `C_MKTSEGMENT`, `C_COMMENT`, `N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`, `R_REGIONKEY`, `R_NAME`, `R_COMMENT`, `L_ORDERKEY`, `L_PARTKEY`, `L_SUPPKEY`, `L_LINENUMBER`, `L_QUANTITY`, `L_EXTENDEDPRICE`, `L_DISCOUNT`, `L_TAX`, `L_RETURNFLAG`, `L_LINESTATUS`, `L_SHIPDATE`, `L_COMMITDATE`, `L_RECEIPTDATE`, `L_SHIPINSTRUCT`, `L_SHIPMODE`, `L_COMMENT`)
+SELECT o.O_ORDERKEY,
+       o.O_CUSTKEY,
+       o.O_ORDERSTATUS,
+       o.O_TOTALPRICE,
+       o.O_ORDERDATE,
+       o.O_ORDERPRIORITY,
+       o.O_CLERK,
+       o.O_SHIPPRIORITY,
+       o.O_COMMENT,
+       c.C_CUSTKEY,
+       c.C_NAME,
+       c.C_ADDRESS,
+       c.C_NATIONKEY,
+       c.C_PHONE,
+       c.C_ACCTBAL,
+       c.C_MKTSEGMENT,
+       c.C_COMMENT,
+       n.N_NATIONKEY,
+       n.N_NAME,
+       n.N_REGIONKEY,
+       n.N_COMMENT,
+       r.R_REGIONKEY,
+       r.R_NAME,
+       r.R_COMMENT,
+       l.L_ORDERKEY,
+       l.L_PARTKEY,
+       l.L_SUPPKEY,
+       l.L_LINENUMBER,
+       l.L_QUANTITY,
+       l.L_EXTENDEDPRICE,
+       l.L_DISCOUNT,
+       l.L_TAX,
+       l.L_RETURNFLAG,
+       l.L_LINESTATUS,
+       l.L_SHIPDATE,
+       l.L_COMMITDATE,
+       l.L_RECEIPTDATE,
+       l.L_SHIPINSTRUCT,
+       l.L_SHIPMODE,
+       l.L_COMMENT
+FROM tpch_source.LINEITEM l
+JOIN tpch_source.ORDERS o ON l.L_ORDERKEY=o.O_ORDERKEY
+JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY
+JOIN tpch_source.NATION n ON c.C_NATIONKEY=n.N_NATIONKEY
+JOIN tpch_source.REGION r ON n.N_REGIONKEY=r.R_REGIONKEY;
+
+INSERT INTO tpch_nf1.`ORDERS_RESIDUAL` (`O_ORDERKEY`, `O_CUSTKEY`, `O_ORDERSTATUS`, `O_TOTALPRICE`, `O_ORDERDATE`, `O_ORDERPRIORITY`, `O_CLERK`, `O_SHIPPRIORITY`, `O_COMMENT`)
+SELECT src_missing.O_ORDERKEY,
+       src_missing.O_CUSTKEY,
+       src_missing.O_ORDERSTATUS,
+       src_missing.O_TOTALPRICE,
+       src_missing.O_ORDERDATE,
+       src_missing.O_ORDERPRIORITY,
+       src_missing.O_CLERK,
+       src_missing.O_SHIPPRIORITY,
+       src_missing.O_COMMENT
+FROM tpch_source.ORDERS src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.LINEITEM l WHERE l.L_ORDERKEY=src_missing.O_ORDERKEY);
+
+INSERT INTO tpch_nf1.`PART_RESIDUAL` (`P_PARTKEY`, `P_NAME`, `P_MFGR`, `P_BRAND`, `P_TYPE`, `P_SIZE`, `P_CONTAINER`, `P_RETAILPRICE`, `P_COMMENT`)
+SELECT src_missing.P_PARTKEY,
+       src_missing.P_NAME,
+       src_missing.P_MFGR,
+       src_missing.P_BRAND,
+       src_missing.P_TYPE,
+       src_missing.P_SIZE,
+       src_missing.P_CONTAINER,
+       src_missing.P_RETAILPRICE,
+       src_missing.P_COMMENT
+FROM tpch_source.PART src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.PARTSUPP ps WHERE ps.PS_PARTKEY=src_missing.P_PARTKEY);
+
+INSERT INTO tpch_nf1.`CUSTOMER_RESIDUAL` (`C_CUSTKEY`, `C_NAME`, `C_ADDRESS`, `C_NATIONKEY`, `C_PHONE`, `C_ACCTBAL`, `C_MKTSEGMENT`, `C_COMMENT`)
+SELECT src_missing.C_CUSTKEY,
+       src_missing.C_NAME,
+       src_missing.C_ADDRESS,
+       src_missing.C_NATIONKEY,
+       src_missing.C_PHONE,
+       src_missing.C_ACCTBAL,
+       src_missing.C_MKTSEGMENT,
+       src_missing.C_COMMENT
+FROM tpch_source.CUSTOMER src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o WHERE o.O_CUSTKEY=src_missing.C_CUSTKEY AND EXISTS (SELECT 1 FROM tpch_source.LINEITEM l WHERE l.L_ORDERKEY=o.O_ORDERKEY));
+
+INSERT INTO tpch_nf1.`SUPPLIER_RESIDUAL` (`S_SUPPKEY`, `S_NAME`, `S_ADDRESS`, `S_NATIONKEY`, `S_PHONE`, `S_ACCTBAL`, `S_COMMENT`)
+SELECT src_missing.S_SUPPKEY,
+       src_missing.S_NAME,
+       src_missing.S_ADDRESS,
+       src_missing.S_NATIONKEY,
+       src_missing.S_PHONE,
+       src_missing.S_ACCTBAL,
+       src_missing.S_COMMENT
+FROM tpch_source.SUPPLIER src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.PARTSUPP ps WHERE ps.PS_SUPPKEY=src_missing.S_SUPPKEY);
+
+INSERT INTO tpch_nf1.`NATION_RESIDUAL` (`N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`)
+SELECT src_missing.N_NATIONKEY,
+       src_missing.N_NAME,
+       src_missing.N_REGIONKEY,
+       src_missing.N_COMMENT
+FROM tpch_source.NATION src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY WHERE c.C_NATIONKEY=src_missing.N_NATIONKEY AND EXISTS (SELECT 1 FROM tpch_source.LINEITEM l WHERE l.L_ORDERKEY=o.O_ORDERKEY)
+  UNION ALL
+  SELECT 1 FROM tpch_source.PARTSUPP ps JOIN tpch_source.SUPPLIER s ON ps.PS_SUPPKEY=s.S_SUPPKEY WHERE s.S_NATIONKEY=src_missing.N_NATIONKEY);
+
+INSERT INTO tpch_nf1.`REGION_RESIDUAL` (`R_REGIONKEY`, `R_NAME`, `R_COMMENT`)
+SELECT src_missing.R_REGIONKEY,
+       src_missing.R_NAME,
+       src_missing.R_COMMENT
+FROM tpch_source.REGION src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY WHERE EXISTS (SELECT 1 FROM tpch_source.NATION n WHERE n.N_NATIONKEY=c.C_NATIONKEY AND n.N_REGIONKEY=src_missing.R_REGIONKEY) AND EXISTS (SELECT 1 FROM tpch_source.LINEITEM l WHERE l.L_ORDERKEY=o.O_ORDERKEY)
+  UNION ALL
+  SELECT 1 FROM tpch_source.PARTSUPP ps JOIN tpch_source.SUPPLIER s ON ps.PS_SUPPKEY=s.S_SUPPKEY WHERE EXISTS (SELECT 1 FROM tpch_source.NATION n WHERE n.N_NATIONKEY=s.S_NATIONKEY AND n.N_REGIONKEY=src_missing.R_REGIONKEY));
+
+-- nf2
+INSERT INTO tpch_nf2.`ORDERS_WIDE` (`O_ORDERKEY`, `O_CUSTKEY`, `O_ORDERSTATUS`, `O_TOTALPRICE`, `O_ORDERDATE`, `O_ORDERPRIORITY`, `O_CLERK`, `O_SHIPPRIORITY`, `O_COMMENT`, `C_CUSTKEY`, `C_NAME`, `C_ADDRESS`, `C_NATIONKEY`, `C_PHONE`, `C_ACCTBAL`, `C_MKTSEGMENT`, `C_COMMENT`, `N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`, `R_REGIONKEY`, `R_NAME`, `R_COMMENT`)
+SELECT o.O_ORDERKEY,
+       o.O_CUSTKEY,
+       o.O_ORDERSTATUS,
+       o.O_TOTALPRICE,
+       o.O_ORDERDATE,
+       o.O_ORDERPRIORITY,
+       o.O_CLERK,
+       o.O_SHIPPRIORITY,
+       o.O_COMMENT,
+       c.C_CUSTKEY,
+       c.C_NAME,
+       c.C_ADDRESS,
+       c.C_NATIONKEY,
+       c.C_PHONE,
+       c.C_ACCTBAL,
+       c.C_MKTSEGMENT,
+       c.C_COMMENT,
+       n.N_NATIONKEY,
+       n.N_NAME,
+       n.N_REGIONKEY,
+       n.N_COMMENT,
+       r.R_REGIONKEY,
+       r.R_NAME,
+       r.R_COMMENT
+FROM tpch_source.ORDERS o
+JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY
+JOIN tpch_source.NATION n ON c.C_NATIONKEY=n.N_NATIONKEY
+JOIN tpch_source.REGION r ON n.N_REGIONKEY=r.R_REGIONKEY;
+
+INSERT INTO tpch_nf2.`PART` (`P_PARTKEY`, `P_NAME`, `P_MFGR`, `P_BRAND`, `P_TYPE`, `P_SIZE`, `P_CONTAINER`, `P_RETAILPRICE`, `P_COMMENT`)
+SELECT p.P_PARTKEY,
+       p.P_NAME,
+       p.P_MFGR,
+       p.P_BRAND,
+       p.P_TYPE,
+       p.P_SIZE,
+       p.P_CONTAINER,
+       p.P_RETAILPRICE,
+       p.P_COMMENT
+FROM tpch_source.PART p;
+
+INSERT INTO tpch_nf2.`SUPPLIER_WIDE` (`S_SUPPKEY`, `S_NAME`, `S_ADDRESS`, `S_NATIONKEY`, `S_PHONE`, `S_ACCTBAL`, `S_COMMENT`, `N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`, `R_REGIONKEY`, `R_NAME`, `R_COMMENT`)
+SELECT s.S_SUPPKEY,
+       s.S_NAME,
+       s.S_ADDRESS,
+       s.S_NATIONKEY,
+       s.S_PHONE,
+       s.S_ACCTBAL,
+       s.S_COMMENT,
+       n.N_NATIONKEY,
+       n.N_NAME,
+       n.N_REGIONKEY,
+       n.N_COMMENT,
+       r.R_REGIONKEY,
+       r.R_NAME,
+       r.R_COMMENT
+FROM tpch_source.SUPPLIER s
+JOIN tpch_source.NATION n ON s.S_NATIONKEY=n.N_NATIONKEY
+JOIN tpch_source.REGION r ON n.N_REGIONKEY=r.R_REGIONKEY
+WHERE EXISTS (SELECT 1 FROM tpch_source.PARTSUPP ps WHERE ps.PS_SUPPKEY=s.S_SUPPKEY);
+
+INSERT INTO tpch_nf2.`PARTSUPP` (`PS_PARTKEY`, `PS_SUPPKEY`, `PS_AVAILQTY`, `PS_SUPPLYCOST`, `PS_COMMENT`)
+SELECT ps.PS_PARTKEY,
+       ps.PS_SUPPKEY,
+       ps.PS_AVAILQTY,
+       ps.PS_SUPPLYCOST,
+       ps.PS_COMMENT
+FROM tpch_source.PARTSUPP ps;
+
+INSERT INTO tpch_nf2.`LINEITEM` (`L_ORDERKEY`, `L_PARTKEY`, `L_SUPPKEY`, `L_LINENUMBER`, `L_QUANTITY`, `L_EXTENDEDPRICE`, `L_DISCOUNT`, `L_TAX`, `L_RETURNFLAG`, `L_LINESTATUS`, `L_SHIPDATE`, `L_COMMITDATE`, `L_RECEIPTDATE`, `L_SHIPINSTRUCT`, `L_SHIPMODE`, `L_COMMENT`)
+SELECT l.L_ORDERKEY,
+       l.L_PARTKEY,
+       l.L_SUPPKEY,
+       l.L_LINENUMBER,
+       l.L_QUANTITY,
+       l.L_EXTENDEDPRICE,
+       l.L_DISCOUNT,
+       l.L_TAX,
+       l.L_RETURNFLAG,
+       l.L_LINESTATUS,
+       l.L_SHIPDATE,
+       l.L_COMMITDATE,
+       l.L_RECEIPTDATE,
+       l.L_SHIPINSTRUCT,
+       l.L_SHIPMODE,
+       l.L_COMMENT
+FROM tpch_source.LINEITEM l;
+
+INSERT INTO tpch_nf2.`CUSTOMER_RESIDUAL` (`C_CUSTKEY`, `C_NAME`, `C_ADDRESS`, `C_NATIONKEY`, `C_PHONE`, `C_ACCTBAL`, `C_MKTSEGMENT`, `C_COMMENT`)
+SELECT src_missing.C_CUSTKEY,
+       src_missing.C_NAME,
+       src_missing.C_ADDRESS,
+       src_missing.C_NATIONKEY,
+       src_missing.C_PHONE,
+       src_missing.C_ACCTBAL,
+       src_missing.C_MKTSEGMENT,
+       src_missing.C_COMMENT
+FROM tpch_source.CUSTOMER src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o WHERE o.O_CUSTKEY=src_missing.C_CUSTKEY);
+
+INSERT INTO tpch_nf2.`SUPPLIER_RESIDUAL` (`S_SUPPKEY`, `S_NAME`, `S_ADDRESS`, `S_NATIONKEY`, `S_PHONE`, `S_ACCTBAL`, `S_COMMENT`)
+SELECT src_missing.S_SUPPKEY,
+       src_missing.S_NAME,
+       src_missing.S_ADDRESS,
+       src_missing.S_NATIONKEY,
+       src_missing.S_PHONE,
+       src_missing.S_ACCTBAL,
+       src_missing.S_COMMENT
+FROM tpch_source.SUPPLIER src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.PARTSUPP ps WHERE ps.PS_SUPPKEY=src_missing.S_SUPPKEY);
+
+INSERT INTO tpch_nf2.`NATION_RESIDUAL` (`N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`)
+SELECT src_missing.N_NATIONKEY,
+       src_missing.N_NAME,
+       src_missing.N_REGIONKEY,
+       src_missing.N_COMMENT
+FROM tpch_source.NATION src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY WHERE c.C_NATIONKEY=src_missing.N_NATIONKEY
+  UNION ALL
+  SELECT 1 FROM tpch_source.PARTSUPP ps JOIN tpch_source.SUPPLIER s ON ps.PS_SUPPKEY=s.S_SUPPKEY WHERE s.S_NATIONKEY=src_missing.N_NATIONKEY);
+
+INSERT INTO tpch_nf2.`REGION_RESIDUAL` (`R_REGIONKEY`, `R_NAME`, `R_COMMENT`)
+SELECT src_missing.R_REGIONKEY,
+       src_missing.R_NAME,
+       src_missing.R_COMMENT
+FROM tpch_source.REGION src_missing
+WHERE NOT EXISTS (SELECT 1 FROM tpch_source.ORDERS o JOIN tpch_source.CUSTOMER c ON o.O_CUSTKEY=c.C_CUSTKEY WHERE EXISTS (SELECT 1 FROM tpch_source.NATION n WHERE n.N_NATIONKEY=c.C_NATIONKEY AND n.N_REGIONKEY=src_missing.R_REGIONKEY)
+  UNION ALL
+  SELECT 1 FROM tpch_source.PARTSUPP ps JOIN tpch_source.SUPPLIER s ON ps.PS_SUPPKEY=s.S_SUPPKEY WHERE EXISTS (SELECT 1 FROM tpch_source.NATION n WHERE n.N_NATIONKEY=s.S_NATIONKEY AND n.N_REGIONKEY=src_missing.R_REGIONKEY));
+
+-- nf4_candidate
+INSERT INTO tpch_nf4.`REGION` (`R_REGIONKEY`, `R_NAME`, `R_COMMENT`)
+SELECT r.R_REGIONKEY,
+       r.R_NAME,
+       r.R_COMMENT
+FROM tpch_source.REGION r;
+
+INSERT INTO tpch_nf4.`NATION` (`N_NATIONKEY`, `N_NAME`, `N_REGIONKEY`, `N_COMMENT`)
+SELECT n.N_NATIONKEY,
+       n.N_NAME,
+       n.N_REGIONKEY,
+       n.N_COMMENT
+FROM tpch_source.NATION n;
+
+INSERT INTO tpch_nf4.`PART` (`P_PARTKEY`, `P_NAME`, `P_MFGR`, `P_BRAND`, `P_TYPE`, `P_SIZE`, `P_CONTAINER`, `P_RETAILPRICE`, `P_COMMENT`)
+SELECT p.P_PARTKEY,
+       p.P_NAME,
+       p.P_MFGR,
+       p.P_BRAND,
+       p.P_TYPE,
+       p.P_SIZE,
+       p.P_CONTAINER,
+       p.P_RETAILPRICE,
+       p.P_COMMENT
+FROM tpch_source.PART p;
+
+INSERT INTO tpch_nf4.`SUPPLIER` (`S_SUPPKEY`, `S_NAME`, `S_ADDRESS`, `S_NATIONKEY`, `S_PHONE`, `S_ACCTBAL`, `S_COMMENT`)
+SELECT s.S_SUPPKEY,
+       s.S_NAME,
+       s.S_ADDRESS,
+       s.S_NATIONKEY,
+       s.S_PHONE,
+       s.S_ACCTBAL,
+       s.S_COMMENT
+FROM tpch_source.SUPPLIER s;
+
+INSERT INTO tpch_nf4.`PARTSUPP` (`PS_PARTKEY`, `PS_SUPPKEY`, `PS_AVAILQTY`, `PS_SUPPLYCOST`, `PS_COMMENT`)
+SELECT ps.PS_PARTKEY,
+       ps.PS_SUPPKEY,
+       ps.PS_AVAILQTY,
+       ps.PS_SUPPLYCOST,
+       ps.PS_COMMENT
+FROM tpch_source.PARTSUPP ps;
+
+INSERT INTO tpch_nf4.`CUSTOMER` (`C_CUSTKEY`, `C_NAME`, `C_ADDRESS`, `C_NATIONKEY`, `C_PHONE`, `C_ACCTBAL`, `C_MKTSEGMENT`, `C_COMMENT`)
+SELECT c.C_CUSTKEY,
+       c.C_NAME,
+       c.C_ADDRESS,
+       c.C_NATIONKEY,
+       c.C_PHONE,
+       c.C_ACCTBAL,
+       c.C_MKTSEGMENT,
+       c.C_COMMENT
+FROM tpch_source.CUSTOMER c;
+
+INSERT INTO tpch_nf4.`ORDERS` (`O_ORDERKEY`, `O_CUSTKEY`, `O_ORDERSTATUS`, `O_TOTALPRICE`, `O_ORDERDATE`, `O_ORDERPRIORITY`, `O_CLERK`, `O_SHIPPRIORITY`, `O_COMMENT`)
+SELECT o.O_ORDERKEY,
+       o.O_CUSTKEY,
+       o.O_ORDERSTATUS,
+       o.O_TOTALPRICE,
+       o.O_ORDERDATE,
+       o.O_ORDERPRIORITY,
+       o.O_CLERK,
+       o.O_SHIPPRIORITY,
+       o.O_COMMENT
+FROM tpch_source.ORDERS o;
+
+INSERT INTO tpch_nf4.`LINEITEM` (`L_ORDERKEY`, `L_PARTKEY`, `L_SUPPKEY`, `L_LINENUMBER`, `L_QUANTITY`, `L_EXTENDEDPRICE`, `L_DISCOUNT`, `L_TAX`, `L_RETURNFLAG`, `L_LINESTATUS`, `L_SHIPDATE`, `L_COMMITDATE`, `L_RECEIPTDATE`, `L_SHIPINSTRUCT`, `L_SHIPMODE`, `L_COMMENT`)
+SELECT l.L_ORDERKEY,
+       l.L_PARTKEY,
+       l.L_SUPPKEY,
+       l.L_LINENUMBER,
+       l.L_QUANTITY,
+       l.L_EXTENDEDPRICE,
+       l.L_DISCOUNT,
+       l.L_TAX,
+       l.L_RETURNFLAG,
+       l.L_LINESTATUS,
+       l.L_SHIPDATE,
+       l.L_COMMITDATE,
+       l.L_RECEIPTDATE,
+       l.L_SHIPINSTRUCT,
+       l.L_SHIPMODE,
+       l.L_COMMENT
+FROM tpch_source.LINEITEM l;

@@ -1,0 +1,6 @@
+# Preserve byte-for-byte release checksums across Git clients.
+* -text
+# The archived CSVs use CRLF record terminators.
+*.csv whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Keep the original Matplotlib SVGs, including whitespace in path data.
+results/reference/figures/*.svg -whitespace
